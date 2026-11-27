@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://vhvictormaia-lab.github.io/wallpapers/sitemap.xml
