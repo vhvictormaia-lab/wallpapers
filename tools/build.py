@@ -182,7 +182,7 @@ def build():
 </main>"""
     ld = json.dumps({"@context": "https://schema.org", "@type": "WebSite", "name": name, "url": CFG["base_url"] + "/"})
     write("index.html", page(f"{name} · Free 4K Wallpapers for Desktop & Phone", CFG["description"], hero, "", "",
-                             items[0] and f"img/preview/{items[0]['slug']}.webp",
+                             items and f"img/preview/{items[0]['slug']}.webp",
                              f'<script type="application/ld+json">{ld}</script>'))
 
     for n, i in enumerate(items):
