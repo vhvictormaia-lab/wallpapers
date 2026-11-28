@@ -1,4 +1,4 @@
-# Lumora: free 4K wallpapers
+# Ollie Wallpapers: free 4K wallpapers
 
 Static site, hosted for free on GitHub Pages.
 

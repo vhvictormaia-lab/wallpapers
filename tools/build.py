@@ -213,7 +213,7 @@ def build():
       <div><dt>File</dt><dd>JPG · {human_size(i['bytes'])}</dd></div>
       <div><dt>In this one</dt><dd><a href="{rel}?w={i['cat']}">{E(cname)}</a></dd></div>
     </dl>
-    <a class="dl" href="{rel}originals/{i['cat']}/{i['slug']}.jpg" download="{i['slug']}-{i['res'].lower()}-{name.lower()}.jpg">
+    <a class="dl" href="{rel}originals/{i['cat']}/{i['slug']}.jpg" download="{i['slug']}-{i['res'].lower()}-{slugify(name)}.jpg">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Download {i['res']}</a>
     <button class="share" data-title="{E(i['title'])}">Share</button>
     <p class="how">{how}</p>
