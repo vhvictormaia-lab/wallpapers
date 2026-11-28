@@ -99,7 +99,6 @@ def collect():
 def page(title, desc, body, rel, canon, og_img=None, extra_head=""):
     name = CFG["name"]
     og = f'<meta property="og:image" content="{CFG["base_url"]}/{og_img}">\n<meta name="twitter:card" content="summary_large_image">' if og_img else ""
-    cats = "".join(f'<a href="{rel}c/{k}/">{E(v)}</a>' for k, v in CFG["categories"].items() if k in USED)
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -112,15 +111,14 @@ def page(title, desc, body, rel, canon, og_img=None, extra_head=""):
 <meta property="og:description" content="{E(desc)}">
 <meta property="og:type" content="website">
 {og}
-<meta name="theme-color" content="#0b0b0f">
+<meta name="theme-color" content="#000000">
 <link rel="icon" href="{rel}assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{rel}assets/style.css">
 {extra_head}
 </head>
 <body>
 <header class="top">
-  <a class="logo" href="{rel}"><span class="mark"></span>{E(name)}</a>
-  <nav class="cats">{cats}<a class="soon" href="{rel}#animated">Live <em>soon</em></a></nav>
+  <a class="logo" href="{rel}">{E(name)}</a>
 </header>
 {body}
 <footer class="foot">
@@ -135,26 +133,22 @@ def page(title, desc, body, rel, canon, og_img=None, extra_head=""):
 
 def card(i, rel, eager=False):
     label = "Desktop" if i["orient"] == "desktop" else "Phone"
-    hay = " ".join([i["title"], i["cat"], CFG["categories"].get(i["cat"], ""), label] + i["tags"]).lower()
-    return f"""<a class="card {i['orient']}" href="{rel}w/{i['slug']}/" data-o="{i['orient']}" data-s="{E(hay)}" style="--c:{i['color']}">
+    return f"""<a class="card {i['orient']}" href="{rel}w/{i['slug']}/" data-w="{i['cat']}" style="--c:{i['color']}">
   <img src="{rel}img/thumb/{i['slug']}.webp" width="{i['tw']}" height="{i['th']}" alt="{E(i['title'])} {i['res']} wallpaper" {'fetchpriority="high"' if eager else 'loading="lazy"'} decoding="async">
   <span class="badge">{i['res']}</span>
   <span class="meta"><b>{E(i['title'])}</b><i>{label} · {i['w']}×{i['h']}</i></span>
 </a>"""
 
 
-def filters():
-    return """<div class="bar">
-  <div class="seg" role="tablist">
-    <button class="on" data-f="all">All</button><button data-f="desktop">Desktop</button><button data-f="phone">Phone</button>
-  </div>
-  <span class="count" id="count"></span>
-</div>"""
+def filters(items):
+    tabs = '<button class="on" data-f="all">All</button>' + "".join(
+        f'<button data-f="{k}">{E(v)}</button>' for k, v in CFG["categories"].items())
+    return f"""<nav class="tabs" role="tablist">{tabs}</nav>"""
 
 
 def grid(items, rel):
     return '<section class="grid" id="grid">' + "".join(card(i, rel, n < 6) for n, i in enumerate(items)) + \
-           '</section><p class="empty" id="empty" hidden>No wallpapers match that search yet.</p>'
+           '</section><p class="empty" id="empty" hidden>No wallpapers here yet. Coming soon.</p>'
 
 
 def write(path, text):
@@ -178,48 +172,18 @@ def build():
         shutil.rmtree(os.path.join(ROOT, sub), ignore_errors=True)
 
     name = CFG["name"]
-    def cover(k):
-        sub = [i for i in items if i["cat"] == k]
-        return sub[-1] if sub else None
-    chips = "".join(
-        f'<a class="pal" href="c/{k}/" style="--c:{cover(k)["color"]}"><img src="img/thumb/{cover(k)["slug"]}.webp" alt="{E(v)} wallpapers" loading="lazy"><b>{E(v)}</b><i>{sum(1 for i in items if i["cat"] == k)} wallpapers</i></a>'
-        for k, v in CFG["categories"].items() if k in USED)
     hero = f"""<main>
 <section class="hero">
-  <h1>Cute <span>4K</span> wallpapers<br>of the turtle couple</h1>
-  <p>Hugs, beach sunsets and lots of love, made for your phone and desktop. Free, no sign-up, one tap to download.</p>
-  <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input id="q" type="search" placeholder="Search hug, beach, flowers, heart…" autocomplete="off"></label>
+  <h1>{E(CFG['headline'])}</h1>
+  <p>{E(CFG['tagline'])}</p>
 </section>
-<section class="pals"><h2>Collections</h2><div class="palrow">{chips}</div></section>
-{filters()}
+{filters(items)}
 {grid(items, "")}
-<section class="live" id="animated">
-  <h2>Live wallpapers are coming</h2>
-  <p>Animated 4K wallpapers that move on your lock screen and desktop. Check back soon.</p>
-</section>
 </main>"""
     ld = json.dumps({"@context": "https://schema.org", "@type": "WebSite", "name": name, "url": CFG["base_url"] + "/"})
     write("index.html", page(f"{name} · Free 4K Wallpapers for Desktop & Phone", CFG["description"], hero, "", "",
                              items[0] and f"img/preview/{items[0]['slug']}.webp",
                              f'<script type="application/ld+json">{ld}</script>'))
-
-    for k, v in CFG["categories"].items():
-        sub = [i for i in items if i["cat"] == k]
-        if not sub:
-            continue
-        body = f"""<main>
-<section class="hero small"><p class="crumb"><a href="../../">Home</a> / {E(v)}</p>
-<h1>{E(v)} <span>4K</span> wallpapers</h1>
-<p>{len(sub)} free turtle couple wallpapers ({E(v.lower())}) for iPhone, Android and desktop.</p>
-<label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-<input id="q" type="search" placeholder="Search {E(v.lower())}…" autocomplete="off"></label></section>
-{filters()}
-{grid(sub, "../../")}
-</main>"""
-        write(f"c/{k}/index.html", page(f"{v} 4K Wallpapers · Free Download · {name}",
-                                        f"Free turtle couple wallpapers: {v.lower()}. Cute 4K wallpapers for iPhone, Android and desktop. Original characters, download in one tap.",
-                                        body, "../../", f"c/{k}/", f"img/preview/{sub[0]['slug']}.webp"))
 
     for n, i in enumerate(items):
         rel = "../../"
@@ -228,8 +192,7 @@ def build():
         related = (same + other)[:8]
         cname = CFG["categories"].get(i["cat"], i["cat"].title())
         label = "desktop" if i["orient"] == "desktop" else "phone"
-        desc = i["desc"] or f"Download the {i['title']} wallpaper free in {i['res']} ({i['w']}×{i['h']}). A cute original wallpaper of the turtle couple ({cname.lower()}) for {'desktop, laptop and TV' if label == 'desktop' else 'iPhone and Android'}."
-        tags = "".join(f'<a class="tag" href="{rel}?q={E(t)}">#{E(t)}</a>' for t in i["tags"])
+        desc = i["desc"] or f"Download the {i['title']} wallpaper free in {i['res']} ({i['w']}×{i['h']}). A cute original wallpaper of {"the turtle couple" if i["cat"] == "both" else cname} for {'desktop, laptop and TV' if label == 'desktop' else 'iPhone and Android'}."
         prv = items[n - 1] if n > 0 else None
         nxt = items[n + 1] if n + 1 < len(items) else None
         nav = (f'<a class="pn" href="{rel}w/{prv["slug"]}/" rel="prev">‹ Previous</a>' if prv else '<span></span>') + \
@@ -238,7 +201,7 @@ def build():
                if label == "desktop" else
                "On iPhone: open the image in Photos › Share › <em>Use as Wallpaper</em>. On Android: open it in Gallery › ⋮ › <em>Set as wallpaper</em>.")
         body = f"""<main class="detail">
-<p class="crumb"><a href="{rel}">Home</a> / <a href="{rel}c/{i['cat']}/">{E(cname)}</a> / {E(i['title'])}</p>
+<p class="crumb"><a href="{rel}">All</a> / <a href="{rel}?w={i['cat']}">{E(cname)}</a></p>
 <div class="view {i['orient']}">
   <figure style="--c:{i['color']}"><img src="{rel}img/preview/{i['slug']}.webp" alt="{E(i['title'])} {i['res']} wallpaper" width="{i['w']}" height="{i['h']}" fetchpriority="high"></figure>
   <aside>
@@ -248,13 +211,12 @@ def build():
       <div><dt>Resolution</dt><dd>{i['w']} × {i['h']} <span class="badge in">{i['res']}</span></dd></div>
       <div><dt>Best for</dt><dd>{'Desktop · Laptop · TV' if label == 'desktop' else 'iPhone · Android'}</dd></div>
       <div><dt>File</dt><dd>JPG · {human_size(i['bytes'])}</dd></div>
-      <div><dt>Category</dt><dd><a href="{rel}c/{i['cat']}/">{E(cname)}</a></dd></div>
+      <div><dt>In this one</dt><dd><a href="{rel}?w={i['cat']}">{E(cname)}</a></dd></div>
     </dl>
     <a class="dl" href="{rel}originals/{i['cat']}/{i['slug']}.jpg" download="{i['slug']}-{i['res'].lower()}-{name.lower()}.jpg">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Download {i['res']}</a>
     <button class="share" data-title="{E(i['title'])}">Share</button>
     <p class="how">{how}</p>
-    <div class="tags">{tags}</div>
     <nav class="pager">{nav}</nav>
   </aside>
 </div>
@@ -276,7 +238,7 @@ def build():
         'href="./', f'href="{CFG["base_url"]}/').replace('src="./', f'src="{CFG["base_url"]}/'))
 
     BY_SLUG = {i["slug"]: i for i in items}
-    urls = [""] + [f"c/{k}/" for k in CFG["categories"] if k in USED] + [f"w/{i['slug']}/" for i in items]
+    urls = [""] + [f"w/{i['slug']}/" for i in items]
     sm = ['<?xml version="1.0" encoding="UTF-8"?>',
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">']
     for u in urls:

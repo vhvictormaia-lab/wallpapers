@@ -1,47 +1,27 @@
 (() => {
   const grid = document.getElementById("grid");
-  const q = document.getElementById("q");
-  const count = document.getElementById("count");
   const empty = document.getElementById("empty");
-  const buttons = document.querySelectorAll(".seg button");
-  let mode = "all";
+  const tabs = document.querySelectorAll(".tabs button");
+  const params = new URLSearchParams(location.search);
+  let who = params.get("w") || "all";
 
   function apply() {
     if (!grid) return;
-    const terms = (q ? q.value : "").toLowerCase().trim().split(/\s+/).filter(Boolean);
     let shown = 0;
     for (const c of grid.children) {
-      const ok = (mode === "all" || c.dataset.o === mode) && terms.every(t => c.dataset.s.includes(t));
+      const ok = who === "all" || c.dataset.w === who;
       c.hidden = !ok;
       if (ok) shown++;
     }
-    if (count) count.textContent = shown + (shown === 1 ? " wallpaper" : " wallpapers");
     if (empty) empty.hidden = shown > 0;
+    tabs.forEach(b => b.classList.toggle("on", b.dataset.f === who));
   }
 
-  const params = new URLSearchParams(location.search);
-  if (q && params.get("q")) q.value = params.get("q");
-  const savedMode = params.get("f");
-  if (savedMode) mode = savedMode;
-  buttons.forEach(b => {
-    b.classList.toggle("on", b.dataset.f === mode);
-    b.addEventListener("click", () => {
-      mode = b.dataset.f;
-      buttons.forEach(x => x.classList.toggle("on", x === b));
-      sync();
-      apply();
-    });
-  });
-
-  let t;
-  function sync() {
-    const p = new URLSearchParams();
-    if (q && q.value.trim()) p.set("q", q.value.trim());
-    if (mode !== "all") p.set("f", mode);
-    const s = p.toString();
-    history.replaceState(null, "", s ? "?" + s : location.pathname);
-  }
-  if (q) q.addEventListener("input", () => { apply(); clearTimeout(t); t = setTimeout(sync, 300); });
+  tabs.forEach(b => b.addEventListener("click", () => {
+    who = b.dataset.f;
+    history.replaceState(null, "", who === "all" ? location.pathname : "?w=" + who);
+    apply();
+  }));
   apply();
 
   // Detail page: share button
